@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+@theme {
+  --color-sage: #3A4D39;
+  --color-sage-deep: #263425;
+  --color-cream: #FAF8F5;
+  --color-surface: #FFFFFF;
+  --color-soft-sage: #ECEFE9;
+  --color-charcoal: #1E241E;
+  --color-terracotta: #D97757;
+  --color-terracotta-hover: #E28769;
+  --color-terracotta-text: #A84A2D;
+  --color-muted: #5C6458;
+  --color-muted-light: #777D73;
+  --color-border: #E5E6DF;
+
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: var(--color-cream);
+    color: var(--color-charcoal);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    overflow-x: clip;
+    background-color: var(--color-cream);
+    color: var(--color-charcoal);
+    line-height: 1.6;
+  }
+
+  h1, h2, h3, .font-editorial {
+    font-family: var(--font-serif);
+    letter-spacing: -0.025em;
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-sage);
+    outline-offset: 3px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbar for modal & drawer panels */
+.botanical-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.botanical-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.botanical-scroll::-webkit-scrollbar-thumb {
+  background-color: #CFD4C7;
+  border-radius: 9999px;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
