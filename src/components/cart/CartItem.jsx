@@ -42,6 +42,10 @@ export default function CartItem({ item, onUpdateQuantity, onRemove, onEdit }) {
               <span>Wrapping: {item.wrapping?.name || 'Warm Cream'}</span>
             </p>
 
+            {item.flowerColor && (
+              <p>Warna bunga: {item.flowerColor}</p>
+            )}
+
             {item.greetingCard ? (
               <p className="line-clamp-2 italic text-[#3A4D39]">
                 Kartu ucapan: &ldquo;{item.greetingCard}&rdquo;

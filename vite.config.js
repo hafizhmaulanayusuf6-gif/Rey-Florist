@@ -4,6 +4,14 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+
+  server: {
+    host: '0.0.0.0',
+    allowedHosts: [
+      'unpitted-alana-overwarmed.ngrok-free.dev',
+    ],
+  },
+
   build: {
     rollupOptions: {
       output: {

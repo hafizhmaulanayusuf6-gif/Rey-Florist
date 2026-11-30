@@ -15,6 +15,8 @@ const FOCUSABLE_SELECTOR = [
  */
 export function useOverlayControls(isOpen, onClose, containerRef) {
   const previousFocusRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -37,7 +39,7 @@ export function useOverlayControls(isOpen, onClose, containerRef) {
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
-        onClose();
+        onCloseRef.current?.();
         return;
       }
 
@@ -72,5 +74,5 @@ export function useOverlayControls(isOpen, onClose, containerRef) {
         previousFocusRef.current.focus();
       }
     };
-  }, [isOpen, onClose, containerRef]);
+  }, [isOpen, containerRef]);
 }

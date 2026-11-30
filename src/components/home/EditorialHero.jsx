@@ -9,7 +9,10 @@ export default function EditorialHero() {
   const whatsappUrl = buildConsultationUrl();
 
   return (
-    <section className="relative overflow-x-clip bg-[#3A4D39] pt-[82px] pb-16 text-[#FAF8F5] sm:pt-[96px] sm:pb-24 lg:pt-[96px] lg:pb-24">
+    <section
+      id="home"
+      className="relative overflow-x-clip bg-[#3A4D39] pt-[82px] pb-16 text-[#FAF8F5] sm:pt-[96px] sm:pb-24 lg:pt-[96px] lg:pb-24"
+    >
       <Container>
         {/* Editorial folio bar */}
         <motion.div

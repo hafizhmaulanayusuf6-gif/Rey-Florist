@@ -1,10 +1,31 @@
-import { MessageCircle } from 'lucide-react';
+import { useState } from 'react';
+import { Loader2, MessageCircle } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { formatRupiah } from '../../utils/currency';
-import { buildOrderWhatsAppUrl } from '../../utils/whatsapp';
+import { triggerCartWhatsAppOrder } from '../../utils/whatsapp';
 import Button from '../shared/Button';
 
 export default function CartSummary({ items, totalQuantity, subtotal, onContinueShopping }) {
-  const whatsappCheckoutUrl = buildOrderWhatsAppUrl(items, subtotal);
+  const [isPreparing, setIsPreparing] = useState(false);
+
+  const handleCheckout = async () => {
+    if (isPreparing || !items || items.length === 0) return;
+    setIsPreparing(true);
+    try {
+      const result = await triggerCartWhatsAppOrder(items, subtotal);
+      if (result.status === 'cancelled') {
+        toast(result.message);
+      } else if (result.status === 'error') {
+        toast.error(result.message);
+      } else {
+        toast(result.message);
+      }
+    } catch {
+      toast.error('Gagal menyiapkan pesanan WhatsApp. Silakan coba kembali.');
+    } finally {
+      setIsPreparing(false);
+    }
+  };
 
   return (
     <div className="border-t border-[#E5E6DF] bg-[#FFFFFF] px-6 py-5">
@@ -22,9 +43,25 @@ export default function CartSummary({ items, totalQuantity, subtotal, onContinue
       </div>
 
       <div className="mt-4 flex flex-col gap-2.5">
-        <Button href={whatsappCheckoutUrl} external variant="primary" size="lg" className="w-full">
-          <MessageCircle className="h-4 w-4" aria-hidden="true" />
-          <span>Pesan via WhatsApp</span>
+        <Button
+          type="button"
+          variant="primary"
+          size="lg"
+          disabled={isPreparing}
+          onClick={handleCheckout}
+          className="w-full"
+        >
+          {isPreparing ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <span>Menyiapkan Pesanan...</span>
+            </>
+          ) : (
+            <>
+              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+              <span>Lanjut Pesan via WhatsApp</span>
+            </>
+          )}
         </Button>
 
         <Button
@@ -39,7 +76,7 @@ export default function CartSummary({ items, totalQuantity, subtotal, onContinue
       </div>
 
       <p className="mt-2.5 text-center text-[11px] text-[#5C6458]">
-        WhatsApp akan terbuka dengan ringkasan pesanan. Tekan Kirim untuk menghubungi admin.
+        Foto produk dan ringkasan pesanan disiapkan otomatis. Review lalu tekan Kirim di WhatsApp.
       </p>
     </div>
   );

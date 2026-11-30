@@ -35,5 +35,5 @@ An art-directed independent floral house in Cianjur combining Gardenia's sculptu
 
 ## 6. Content Integrity & Anti-Slop
 - Zero fabricated stats, zero fake testimonials, zero invented official prices or business hours.
-- Sample pricing and illustrative photography are transparently labeled until confirmed by Rey Florist Cianjur admin (`6281910001701`).
+- Sample pricing and illustrative photography are transparently labeled until confirmed by Rey Florist Cianjur admin (`6289502278388`).
 - Zero em dashes (`—`) anywhere in user-facing copy.

@@ -55,7 +55,7 @@ export default function CartDrawer({ isOpen, onClose, onEditItem }) {
             tabIndex={-1}
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
-            exit={{ x: '100%' }}
+            exit={{ x: '100%', transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] } }}
             transition={{ type: 'spring', stiffness: 300, damping: 32 }}
             className="relative z-10 flex h-full w-full max-w-[460px] flex-col bg-[#FAF8F5] shadow-[-20px_0_54px_rgba(30,36,30,0.22)] focus:outline-none"
           >

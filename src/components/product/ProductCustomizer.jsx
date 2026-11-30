@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Minus, Plus, X } from 'lucide-react';
+import { Check, Loader2, MessageCircle, Minus, Plus, X } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { ADDON_OPTIONS, WRAPPING_OPTIONS } from '../../data/products';
+import { ADDON_OPTIONS, FLOWER_COLOR_OPTIONS, WRAPPING_OPTIONS } from '../../data/products';
 import { calculateUnitPrice, sanitizeQuantity, useCartStore } from '../../store/cartStore';
 import { formatRupiah } from '../../utils/currency';
+import { triggerProductWhatsAppOrder } from '../../utils/whatsapp';
 import Modal from '../ui/Modal';
 import Button from '../shared/Button';
 import ProductGallery from './ProductGallery';
@@ -90,9 +91,11 @@ export default function ProductCustomizer({
   }, [product, editingCartItem]);
 
   const [selectedWrapping, setSelectedWrapping] = useState(defaultWrapping);
+  const [selectedFlowerColor, setSelectedFlowerColor] = useState(FLOWER_COLOR_OPTIONS[0]);
   const [greetingCard, setGreetingCard] = useState('');
   const [selectedAddonIds, setSelectedAddonIds] = useState(['greeting-card-print']);
   const [quantity, setQuantity] = useState(1);
+  const [isPreparingWhatsApp, setIsPreparingWhatsApp] = useState(false);
 
   useEffect(() => {
     if (!isOpen || !product) return;
@@ -101,6 +104,7 @@ export default function ProductCustomizer({
       const matchedWrap =
         WRAPPING_OPTIONS.find((w) => w.id === editingCartItem.wrapping?.id) || defaultWrapping;
       setSelectedWrapping(matchedWrap);
+      setSelectedFlowerColor(editingCartItem.flowerColor || FLOWER_COLOR_OPTIONS[0]);
       setGreetingCard(editingCartItem.greetingCard || '');
       setSelectedAddonIds(
         Array.isArray(editingCartItem.addons)
@@ -110,10 +114,12 @@ export default function ProductCustomizer({
       setQuantity(sanitizeQuantity(editingCartItem.quantity));
     } else {
       setSelectedWrapping(defaultWrapping);
+      setSelectedFlowerColor(FLOWER_COLOR_OPTIONS[0]);
       setGreetingCard('');
       setSelectedAddonIds(['greeting-card-print']);
       setQuantity(1);
     }
+    setIsPreparingWhatsApp(false);
   }, [isOpen, product, editingCartItem, defaultWrapping]);
 
   const selectedAddons = useMemo(
@@ -128,6 +134,7 @@ export default function ProductCustomizer({
   const addonsExtra = selectedAddons.reduce((sum, a) => sum + (Number(a.price) || 0), 0);
   const unitPrice = calculateUnitPrice(basePrice, selectedWrapping, selectedAddons);
   const totalPrice = unitPrice * quantity;
+  const resolvedCardTitle = resolveCardTitle(greetingCard, product.category);
 
   const toggleAddon = (addonId) => {
     setSelectedAddonIds((prev) =>
@@ -138,8 +145,6 @@ export default function ProductCustomizer({
   const handleDecrement = () => setQuantity((q) => Math.max(1, q - 1));
   const handleIncrement = () => setQuantity((q) => Math.min(99, q + 1));
 
-  const resolvedCardTitle = resolveCardTitle(greetingCard, product.category);
-
   const handleSubmit = (event) => {
     event.preventDefault();
     const safeQty = sanitizeQuantity(quantity);
@@ -147,6 +152,7 @@ export default function ProductCustomizer({
     if (editingCartItem) {
       updateCustomization(editingCartItem.cartItemId, {
         wrapping: selectedWrapping,
+        flowerColor: selectedFlowerColor,
         greetingCard,
         addons: selectedAddons,
         quantity: safeQty,
@@ -159,6 +165,7 @@ export default function ProductCustomizer({
         image: product.image,
         basePrice,
         wrapping: selectedWrapping,
+        flowerColor: selectedFlowerColor,
         greetingCard,
         addons: selectedAddons,
         quantity: safeQty,
@@ -169,6 +176,36 @@ export default function ProductCustomizer({
     onClose();
     if (typeof onCompleted === 'function') {
       onCompleted();
+    }
+  };
+
+  const handleDirectWhatsApp = async () => {
+    if (isPreparingWhatsApp) return;
+    setIsPreparingWhatsApp(true);
+    try {
+      const safeQty = sanitizeQuantity(quantity);
+      const result = await triggerProductWhatsAppOrder({
+        product,
+        wrappingName: selectedWrapping.name,
+        flowerColor: selectedFlowerColor,
+        greetingCard,
+        addons: selectedAddons,
+        quantity: safeQty,
+        unitPrice,
+        totalPrice: unitPrice * safeQty,
+      });
+
+      if (result.status === 'cancelled') {
+        toast(result.message);
+      } else if (result.status === 'error') {
+        toast.error(result.message);
+      } else {
+        toast(result.message);
+      }
+    } catch {
+      toast.error('Gagal menyiapkan pesanan WhatsApp. Silakan coba kembali.');
+    } finally {
+      setIsPreparingWhatsApp(false);
     }
   };
 
@@ -224,7 +261,7 @@ export default function ProductCustomizer({
             </div>
           </div>
 
-          {/* Right column: hairline-separated customization sections (zero nested cards) */}
+          {/* Right column: hairline-separated customization sections */}
           <div className="divide-y divide-[#E5E6DF] lg:col-span-7">
             {/* 01. Wrapping Selector */}
             <fieldset className="pb-6">
@@ -277,11 +314,52 @@ export default function ProductCustomizer({
               </div>
             </fieldset>
 
-            {/* 02. Greeting Card + Live Preview */}
+            {/* 02. Flower Color Preference */}
+            <fieldset className="py-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <legend className="text-sm font-semibold text-[#1E241E]">
+                  02 &middot; Nuansa Warna Bunga
+                </legend>
+                <span className="text-xs text-[#5C6458]">
+                  Dipilih: <strong className="text-[#1E241E]">{selectedFlowerColor}</strong>
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-[#5C6458]">
+                Menyesuaikan ketersediaan bunga segar harian bersama admin.
+              </p>
+
+              <div
+                role="radiogroup"
+                aria-label="Pilihan nuansa warna bunga"
+                className="mt-3 flex flex-wrap gap-2"
+              >
+                {FLOWER_COLOR_OPTIONS.map((colorLabel) => {
+                  const isSelected = selectedFlowerColor === colorLabel;
+                  return (
+                    <button
+                      key={colorLabel}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      onClick={() => setSelectedFlowerColor(colorLabel)}
+                      className={`min-h-[40px] rounded-[6px] border px-3.5 text-xs font-semibold transition-colors ${
+                        isSelected
+                          ? 'border-[#3A4D39] bg-[#3A4D39] text-[#FAF8F5]'
+                          : 'border-[#E5E6DF] bg-[#FFFFFF] text-[#1E241E] hover:border-[#3A4D39]/45'
+                      }`}
+                    >
+                      {colorLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            {/* 03. Greeting Card + Live Preview */}
             <div className="py-6">
               <div className="flex items-baseline justify-between gap-2">
                 <label htmlFor="greeting-card-input" className="text-sm font-semibold text-[#1E241E]">
-                  02 &middot; Pesan Kartu Ucapan (Gratis)
+                  03 &middot; Pesan Kartu Ucapan (Gratis)
                 </label>
                 <span className="text-xs text-[#5C6458] tabular-nums">
                   {greetingCard.length} / {MAX_GREETING_CHARS}
@@ -333,10 +411,10 @@ export default function ProductCustomizer({
               </div>
             </div>
 
-            {/* 03. Add-ons */}
+            {/* 04. Add-ons */}
             <fieldset className="py-6">
               <legend className="text-sm font-semibold text-[#1E241E]">
-                03 &middot; Tambahan Gift Opsional
+                04 &middot; Tambahan Gift Opsional
               </legend>
               <p className="mt-1 text-xs text-[#5C6458]">
                 Kartu ucapan sudah gratis. Gift tambahan mengikuti estimasi contoh dan stok toko.
@@ -379,12 +457,12 @@ export default function ProductCustomizer({
               </div>
             </fieldset>
 
-            {/* 04. Quantity & Calculation */}
+            {/* 05. Quantity & Calculation */}
             <div className="pt-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <span className="block text-sm font-semibold text-[#1E241E]">
-                    04 &middot; Jumlah
+                    05 &middot; Jumlah
                   </span>
                   <span className="text-xs text-[#5C6458]">Minimal 1 bouquet</span>
                 </div>
@@ -459,9 +537,37 @@ export default function ProductCustomizer({
               </p>
             </div>
 
-            <Button type="submit" variant="primary" size="lg" className="w-full sm:w-auto">
-              {editingCartItem ? 'Simpan Perubahan' : 'Tambah ke Keranjang'}
-            </Button>
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              <Button
+                type="submit"
+                variant="sage"
+                size="md"
+                className="w-full sm:w-auto"
+              >
+                {editingCartItem ? 'Simpan Perubahan' : 'Tambah ke Keranjang'}
+              </Button>
+
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                disabled={isPreparingWhatsApp}
+                onClick={handleDirectWhatsApp}
+                className="w-full sm:w-auto"
+              >
+                {isPreparingWhatsApp ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <span>Menyiapkan Pesanan...</span>
+                  </>
+                ) : (
+                  <>
+                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                    <span>Pesan via WhatsApp</span>
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
         </div>
       </form>

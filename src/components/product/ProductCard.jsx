@@ -1,12 +1,51 @@
-import { Plus } from 'lucide-react';
+import { useState } from 'react';
+import { Loader2, MessageCircle, SlidersHorizontal } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { WRAPPING_OPTIONS } from '../../data/products';
 import { formatRupiah } from '../../utils/currency';
+import { triggerProductWhatsAppOrder } from '../../utils/whatsapp';
 
 const FALLBACK_IMAGE = '/images/hero/hero-bouquet.jpg';
 
 export default function ProductCard({ product, onSelect }) {
+  const [isPreparing, setIsPreparing] = useState(false);
+
   const handleOpen = () => {
     if (typeof onSelect === 'function') {
       onSelect(product);
+    }
+  };
+
+  const handleDirectWhatsAppOrder = async () => {
+    if (isPreparing) return;
+    setIsPreparing(true);
+    try {
+      const defaultWrap =
+        WRAPPING_OPTIONS.find((w) => w.id === product?.customizationOptions?.defaultWrappingId) ||
+        WRAPPING_OPTIONS[0];
+
+      const result = await triggerProductWhatsAppOrder({
+        product,
+        wrappingName: `${defaultWrap.name} (standar produk)`,
+        flowerColor: 'Sesuai foto produk',
+        greetingCard: '',
+        addons: [],
+        quantity: 1,
+        unitPrice: product.price,
+        totalPrice: product.price,
+      });
+
+      if (result.status === 'cancelled') {
+        toast(result.message);
+      } else if (result.status === 'error') {
+        toast.error(result.message);
+      } else {
+        toast(result.message);
+      }
+    } catch {
+      toast.error('Gagal menyiapkan pesanan WhatsApp. Silakan coba kembali.');
+    } finally {
+      setIsPreparing(false);
     }
   };
 
@@ -15,7 +54,7 @@ export default function ProductCard({ product, onSelect }) {
       <button
         type="button"
         onClick={handleOpen}
-        aria-label={`Pilih dan kustomisasi ${product.name}`}
+        aria-label={`Lihat dan kustomisasi ${product.name}`}
         className="relative block w-full overflow-hidden bg-[#E6EAE1] text-left focus-visible:outline-offset-[-2px]"
       >
         <div className="aspect-[4/5] w-full overflow-hidden">
@@ -65,14 +104,33 @@ export default function ProductCard({ product, onSelect }) {
           )}
         </div>
 
-        <div className="mt-auto pt-3">
+        <div className="mt-auto space-y-1.5 pt-3.5">
+          <button
+            type="button"
+            disabled={isPreparing}
+            onClick={handleDirectWhatsAppOrder}
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[6px] bg-[#3A4D39] px-3 text-[12px] font-semibold text-[#FAF8F5] transition-colors hover:bg-[#263425] disabled:opacity-60 sm:text-[13px]"
+          >
+            {isPreparing ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <span>Menyiapkan Pesanan...</span>
+              </>
+            ) : (
+              <>
+                <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Pesan via WhatsApp</span>
+              </>
+            )}
+          </button>
+
           <button
             type="button"
             onClick={handleOpen}
-            className="inline-flex min-h-[44px] w-full items-center justify-between border-t border-[#1E241E]/15 pt-2.5 text-[13px] font-semibold text-[#1E241E] transition-colors hover:border-[#3A4D39] hover:text-[#3A4D39]"
+            className="inline-flex min-h-[40px] w-full items-center justify-between border-t border-[#1E241E]/12 pt-2 text-[12px] font-semibold text-[#5C6458] transition-colors hover:border-[#3A4D39] hover:text-[#1E241E] sm:text-[13px]"
           >
             <span>Pilih &amp; Kustomisasi</span>
-            <Plus className="h-4 w-4 transition-transform duration-300 group-hover:rotate-90" aria-hidden="true" />
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
       </div>

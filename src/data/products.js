@@ -40,6 +40,14 @@ export const WRAPPING_OPTIONS = [
   },
 ];
 
+export const FLOWER_COLOR_OPTIONS = [
+  'Sesuai foto produk',
+  'Putih & Ivory',
+  'Peach & Terracotta',
+  'Pink Pastel',
+  'Kuning Cerah',
+];
+
 export const ADDON_OPTIONS = [
   {
     id: 'greeting-card-print',

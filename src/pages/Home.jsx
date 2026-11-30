@@ -8,6 +8,7 @@ import {
   buildCustomBouquetUrl,
   WHATSAPP_DISPLAY_NUMBER,
 } from '../utils/whatsapp';
+import { normalizeSectionFromHash } from '../hooks/useActiveSection';
 import Container from '../components/shared/Container';
 import Button from '../components/shared/Button';
 import ProductGrid from '../components/product/ProductGrid';
@@ -91,10 +92,19 @@ export default function Home({ onSelectProduct }) {
   const customCat = FEATURED_CATEGORIES.find((c) => c.slug === 'custom-bouquet');
 
   useEffect(() => {
-    if (!location.hash) return;
-    const targetId = location.hash.replace('#', '');
+    const normalized = normalizeSectionFromHash(location.hash);
+    if (!normalized) {
+      return undefined;
+    }
     const timer = window.setTimeout(() => {
-      document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
+      if (normalized === 'home') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      const el = document.getElementById(normalized);
+      if (!el) return;
+      const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 76);
+      window.scrollTo({ top, behavior: 'smooth' });
     }, 80);
     return () => window.clearTimeout(timer);
   }, [location.hash]);
@@ -105,7 +115,7 @@ export default function Home({ onSelectProduct }) {
       <EditorialHero />
 
       {/* SECTION 02: ARCHITECTURAL SERVICE STRIP (Zero icon cards, pure editorial typography) */}
-      <section id="tentang-kami" className="scroll-mt-20 border-b border-[#E5E6DF] bg-[#FAF8F5]">
+      <section id="tentang" className="scroll-mt-[84px] border-b border-[#E5E6DF] bg-[#FAF8F5]">
         <Container className="py-16 sm:py-24">
           <Reveal className="flex flex-col gap-4 pb-10 sm:pb-14 lg:flex-row lg:items-end lg:justify-between">
             <h2 className="max-w-[16ch] font-serif text-[clamp(2rem,4vw,3.35rem)] leading-[1.08] font-normal text-[#1E241E]">
@@ -472,7 +482,7 @@ export default function Home({ onSelectProduct }) {
       </section>
 
       {/* SECTION 08: LOCATION & CONTACT (Architectural spread on Soft Sage) */}
-      <section id="lokasi" className="scroll-mt-20 bg-[#ECEFE9] py-20 sm:py-28">
+      <section id="lokasi" className="scroll-mt-[84px] bg-[#ECEFE9] py-20 sm:py-28">
         <Container>
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
             <Reveal className="lg:col-span-7">

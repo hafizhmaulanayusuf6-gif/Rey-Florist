@@ -64,8 +64,8 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href="/#tentang-kami"
-                  onClick={(e) => handleSectionLink(e, 'tentang-kami')}
+                  href="/#tentang"
+                  onClick={(e) => handleSectionLink(e, 'tentang')}
                   className="inline-flex py-1 text-[#FAF8F5] transition-opacity hover:opacity-70"
                 >
                   Layanan Atelier

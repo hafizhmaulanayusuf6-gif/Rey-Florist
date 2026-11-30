@@ -1,16 +1,28 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { Menu, MessageCircle, ShoppingBag, X } from 'lucide-react';
 import { useCartStore, getCartDerived } from '../../store/cartStore';
 import { buildConsultationUrl } from '../../utils/whatsapp';
 import { useOverlayControls } from '../../hooks/useOverlayControls';
+import { useActiveSection } from '../../hooks/useActiveSection';
 import { BOTANICAL_EASE } from '../shared/MotionPrimitives';
 import Container from '../shared/Container';
 
+function scrollToSectionElement(sectionId) {
+  if (sectionId === 'home') {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  const el = document.getElementById(sectionId);
+  if (!el) return;
+  const headerOffset = 76;
+  const targetTop = Math.max(0, el.getBoundingClientRect().top + window.scrollY - headerOffset);
+  window.scrollTo({ top: targetTop, behavior: 'smooth' });
+}
+
 export default function Navbar({ onOpenCart }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
   const mobilePanelRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
@@ -21,33 +33,49 @@ export default function Navbar({ onOpenCart }) {
   useOverlayControls(mobileMenuOpen, () => setMobileMenuOpen(false), mobilePanelRef);
 
   const isHome = location.pathname === '/';
-
-  useEffect(() => {
-    const updateScroll = () => {
-      setIsScrolled(window.scrollY > 40);
-    };
-    updateScroll();
-    window.addEventListener('scroll', updateScroll, { passive: true });
-    return () => window.removeEventListener('scroll', updateScroll);
-  }, [location.pathname]);
+  const { activeNavId, isScrolled, lockActiveSection } = useActiveSection({
+    pathname: location.pathname,
+    hash: location.hash,
+  });
 
   const isDarkSurface = isHome && !isScrolled && !mobileMenuOpen;
 
-  const handleAnchorClick = (event, sectionId) => {
-    event.preventDefault();
+  const handleHomeClick = (event) => {
     setMobileMenuOpen(false);
-    if (location.pathname === '/') {
-      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+    if (isHome) {
+      event.preventDefault();
+      lockActiveSection('home', 750);
+      if (location.hash) {
+        navigate('/');
+      }
+      window.setTimeout(() => scrollToSectionElement('home'), 40);
+    }
+  };
+
+  const handleSectionClick = (event, sectionId) => {
+    event.preventDefault();
+    const wasMobileOpen = mobileMenuOpen;
+    setMobileMenuOpen(false);
+    lockActiveSection(sectionId, 800);
+
+    const targetHash = `#${sectionId}`;
+    if (isHome) {
+      if (location.hash !== targetHash) {
+        navigate(`/${targetHash}`);
+      }
+      // Wait one tick after mobile overlay closes so body overflow lock is cleared before scroll
+      window.setTimeout(() => scrollToSectionElement(sectionId), wasMobileOpen ? 80 : 10);
       return;
     }
-    navigate(`/#${sectionId}`);
+
+    navigate(`/${targetHash}`);
   };
 
   const navItems = [
-    { label: 'Home', to: '/', isActive: location.pathname === '/' },
-    { label: 'Shop', to: '/shop', isActive: location.pathname.startsWith('/shop') },
-    { label: 'Tentang', href: '/#tentang-kami', sectionId: 'tentang-kami', isActive: false },
-    { label: 'Lokasi', href: '/#lokasi', sectionId: 'lokasi', isActive: false },
+    { id: 'home', label: 'Home', to: '/', onClick: handleHomeClick },
+    { id: 'shop', label: 'Shop', to: '/shop' },
+    { id: 'tentang', label: 'Tentang', href: '/#tentang', sectionId: 'tentang' },
+    { id: 'lokasi', label: 'Lokasi', href: '/#lokasi', sectionId: 'lokasi' },
   ];
 
   const whatsappUrl = buildConsultationUrl();
@@ -64,7 +92,7 @@ export default function Navbar({ onOpenCart }) {
         <div className="flex h-[68px] items-center justify-between sm:h-[76px]">
           <Link
             to="/"
-            onClick={() => setMobileMenuOpen(false)}
+            onClick={handleHomeClick}
             className="flex items-baseline gap-2.5 py-1 transition-opacity hover:opacity-75"
           >
             <span className="font-serif text-[22px] font-medium tracking-[-0.025em] sm:text-[25px]">
@@ -79,42 +107,60 @@ export default function Navbar({ onOpenCart }) {
             </span>
           </Link>
 
-          <nav aria-label="Navigasi utama" className="hidden items-center gap-7 md:flex">
-            {navItems.map((item) =>
-              item.to ? (
-                <Link
-                  key={item.label}
-                  to={item.to}
-                  aria-current={item.isActive ? 'page' : undefined}
-                  className={`relative py-2 text-[13px] font-medium tracking-[0.04em] transition-opacity hover:opacity-75 ${
-                    isDarkSurface ? 'text-[#FAF8F5]' : 'text-[#1E241E]'
-                  }`}
-                >
-                  <span>{item.label}</span>
-                  {item.isActive && (
-                    <motion.span
-                      layoutId="navActiveUnderline"
-                      transition={{ duration: 0.3, ease: BOTANICAL_EASE }}
-                      className={`absolute inset-x-0 bottom-0 h-[1.5px] ${
-                        isDarkSurface ? 'bg-[#D97757]' : 'bg-[#3A4D39]'
-                      }`}
-                    />
-                  )}
-                </Link>
-              ) : (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  onClick={(e) => handleAnchorClick(e, item.sectionId)}
-                  className={`py-2 text-[13px] font-medium tracking-[0.04em] transition-opacity hover:opacity-75 ${
-                    isDarkSurface ? 'text-[#DCE3D7] hover:text-[#FAF8F5]' : 'text-[#5C6458] hover:text-[#1E241E]'
-                  }`}
-                >
-                  {item.label}
-                </a>
-              )
-            )}
-          </nav>
+          <LayoutGroup id="primary-navbar">
+            <nav aria-label="Navigasi utama" className="hidden items-center gap-7 md:flex">
+              {navItems.map((item) => {
+                const isActive = activeNavId === item.id;
+                const linkClass = `relative py-2 text-[13px] font-medium tracking-[0.04em] transition-colors ${
+                  isActive
+                    ? isDarkSurface
+                      ? 'text-[#FAF8F5]'
+                      : 'text-[#1E241E]'
+                    : isDarkSurface
+                      ? 'text-[#DCE3D7] hover:text-[#FAF8F5]'
+                      : 'text-[#5C6458] hover:text-[#1E241E]'
+                }`;
+
+                const underline = isActive ? (
+                  <motion.span
+                    layoutId="navActiveUnderline"
+                    transition={{ duration: 0.3, ease: BOTANICAL_EASE }}
+                    className={`absolute inset-x-0 bottom-0 h-[1.5px] ${
+                      isDarkSurface ? 'bg-[#D97757]' : 'bg-[#3A4D39]'
+                    }`}
+                  />
+                ) : null;
+
+                if (item.to) {
+                  return (
+                    <Link
+                      key={item.id}
+                      to={item.to}
+                      onClick={item.onClick}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={linkClass}
+                    >
+                      <span>{item.label}</span>
+                      {underline}
+                    </Link>
+                  );
+                }
+
+                return (
+                  <a
+                    key={item.id}
+                    href={item.href}
+                    onClick={(e) => handleSectionClick(e, item.sectionId)}
+                    aria-current={isActive ? 'location' : undefined}
+                    className={linkClass}
+                  >
+                    <span>{item.label}</span>
+                    {underline}
+                  </a>
+                );
+              })}
+            </nav>
+          </LayoutGroup>
 
           <div className="flex items-center gap-2 sm:gap-4">
             <button
@@ -193,35 +239,51 @@ export default function Navbar({ onOpenCart }) {
           >
             <Container className="py-5">
               <nav aria-label="Navigasi seluler" className="divide-y divide-[#E5E6DF]">
-                {navItems.map((item) =>
-                  item.to ? (
-                    <Link
-                      key={item.label}
-                      to={item.to}
-                      onClick={() => setMobileMenuOpen(false)}
-                      aria-current={item.isActive ? 'page' : undefined}
-                      className={`flex min-h-[52px] items-center justify-between font-serif text-2xl transition-colors ${
-                        item.isActive ? 'text-[#3A4D39] italic' : 'text-[#1E241E]'
-                      }`}
+                {navItems.map((item) => {
+                  const isActive = activeNavId === item.id;
+                  const mobileClass = `flex min-h-[52px] items-center justify-between font-serif text-2xl transition-colors ${
+                    isActive ? 'text-[#3A4D39] italic' : 'text-[#1E241E]'
+                  }`;
+
+                  if (item.to) {
+                    return (
+                      <Link
+                        key={item.id}
+                        to={item.to}
+                        onClick={(e) => {
+                          if (item.onClick) item.onClick(e);
+                          else setMobileMenuOpen(false);
+                        }}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={mobileClass}
+                      >
+                        <span>{item.label}</span>
+                        {isActive && (
+                          <span className="font-sans text-[11px] uppercase tracking-[0.16em] text-[#5C6458] not-italic">
+                            Aktif
+                          </span>
+                        )}
+                      </Link>
+                    );
+                  }
+
+                  return (
+                    <a
+                      key={item.id}
+                      href={item.href}
+                      onClick={(e) => handleSectionClick(e, item.sectionId)}
+                      aria-current={isActive ? 'location' : undefined}
+                      className={mobileClass}
                     >
                       <span>{item.label}</span>
-                      {item.isActive && (
+                      {isActive && (
                         <span className="font-sans text-[11px] uppercase tracking-[0.16em] text-[#5C6458] not-italic">
                           Aktif
                         </span>
                       )}
-                    </Link>
-                  ) : (
-                    <a
-                      key={item.label}
-                      href={item.href}
-                      onClick={(e) => handleAnchorClick(e, item.sectionId)}
-                      className="flex min-h-[52px] items-center font-serif text-2xl text-[#1E241E]"
-                    >
-                      {item.label}
                     </a>
-                  )
-                )}
+                  );
+                })}
               </nav>
 
               <div className="mt-5 flex flex-col gap-3 border-t border-[#E5E6DF] pt-5">

@@ -4,12 +4,14 @@ import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion
 export const BOTANICAL_EASE = [0.22, 1, 0.36, 1];
 
 export function Reveal({ children, delay = 0, y = 22, className = '' }) {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
     <motion.div
-      initial={{ opacity: 0, y }}
+      initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.08 }}
-      transition={{ duration: 0.7, delay, ease: BOTANICAL_EASE }}
+      viewport={{ once: true, amount: 0.05 }}
+      transition={{ duration: prefersReducedMotion ? 0 : 0.65, delay: prefersReducedMotion ? 0 : delay, ease: BOTANICAL_EASE }}
       className={className}
     >
       {children}

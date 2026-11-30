@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 const MAX_QUANTITY = 99;
+const DEFAULT_FLOWER_COLOR = 'Sesuai foto produk';
 
 export function sanitizeQuantity(value) {
   const parsed = Number.parseInt(value, 10);
@@ -18,8 +19,15 @@ export function calculateUnitPrice(basePrice, wrapping, addons = []) {
   return safeBase + wrappingExtra + addonsExtra;
 }
 
-export function buildConfigKey({ productId, wrapping, greetingCard = '', addons = [] }) {
+export function buildConfigKey({
+  productId,
+  wrapping,
+  flowerColor = DEFAULT_FLOWER_COLOR,
+  greetingCard = '',
+  addons = [],
+}) {
   const wrapId = wrapping?.id || 'default';
+  const colorNormalized = String(flowerColor || DEFAULT_FLOWER_COLOR).trim().toLowerCase();
   const cardNormalized = String(greetingCard || '').trim().toLowerCase();
   const addonIds = Array.isArray(addons)
     ? addons
@@ -28,20 +36,26 @@ export function buildConfigKey({ productId, wrapping, greetingCard = '', addons 
         .sort()
         .join(',')
     : '';
-  return `${productId}::${wrapId}::${addonIds}::${cardNormalized}`;
+  return `${productId}::${wrapId}::${colorNormalized}::${addonIds}::${cardNormalized}`;
 }
 
 function sanitizeStoredItem(raw) {
   if (!raw || typeof raw !== 'object' || !raw.productId || !raw.name) return null;
   const basePrice = Math.max(0, Number(raw.basePrice) || 0);
-  const wrapping = raw.wrapping && typeof raw.wrapping === 'object'
-    ? {
-        id: String(raw.wrapping.id || 'cream'),
-        name: String(raw.wrapping.name || 'Warm Cream'),
-        swatch: String(raw.wrapping.swatch || '#F3EDE2'),
-        additionalPrice: Math.max(0, Number(raw.wrapping.additionalPrice) || 0),
-      }
-    : { id: 'cream', name: 'Warm Cream', swatch: '#F3EDE2', additionalPrice: 0 };
+  const wrapping =
+    raw.wrapping && typeof raw.wrapping === 'object'
+      ? {
+          id: String(raw.wrapping.id || 'cream'),
+          name: String(raw.wrapping.name || 'Warm Cream'),
+          swatch: String(raw.wrapping.swatch || '#F3EDE2'),
+          additionalPrice: Math.max(0, Number(raw.wrapping.additionalPrice) || 0),
+        }
+      : { id: 'cream', name: 'Warm Cream', swatch: '#F3EDE2', additionalPrice: 0 };
+
+  const flowerColor =
+    typeof raw.flowerColor === 'string' && raw.flowerColor.trim()
+      ? raw.flowerColor.trim().slice(0, 60)
+      : DEFAULT_FLOWER_COLOR;
 
   const addons = Array.isArray(raw.addons)
     ? raw.addons
@@ -60,6 +74,7 @@ function sanitizeStoredItem(raw) {
   const configKey = buildConfigKey({
     productId: raw.productId,
     wrapping,
+    flowerColor,
     greetingCard,
     addons,
   });
@@ -72,6 +87,7 @@ function sanitizeStoredItem(raw) {
     image: String(raw.image || '/images/products/sage-serenade.jpg'),
     basePrice,
     wrapping,
+    flowerColor,
     greetingCard,
     addons,
     quantity,
@@ -113,6 +129,10 @@ export const useCartStore = create(
           swatch: '#F3EDE2',
           additionalPrice: 0,
         };
+        const flowerColor =
+          typeof payload.flowerColor === 'string' && payload.flowerColor.trim()
+            ? payload.flowerColor.trim().slice(0, 60)
+            : DEFAULT_FLOWER_COLOR;
         const addons = Array.isArray(payload.addons) ? payload.addons : [];
         const greetingCard = String(payload.greetingCard || '').trim().slice(0, 180);
         const basePrice = Math.max(0, Number(payload.basePrice) || 0);
@@ -120,6 +140,7 @@ export const useCartStore = create(
         const configKey = buildConfigKey({
           productId: payload.productId,
           wrapping,
+          flowerColor,
           greetingCard,
           addons,
         });
@@ -144,6 +165,7 @@ export const useCartStore = create(
             image: payload.image,
             basePrice,
             wrapping,
+            flowerColor,
             greetingCard,
             addons,
             quantity,
@@ -182,6 +204,10 @@ export const useCartStore = create(
           if (!target) return state;
 
           const wrapping = updates.wrapping ?? target.wrapping;
+          const flowerColor =
+            updates.flowerColor !== undefined
+              ? String(updates.flowerColor || DEFAULT_FLOWER_COLOR).trim().slice(0, 60)
+              : target.flowerColor || DEFAULT_FLOWER_COLOR;
           const addons = Array.isArray(updates.addons) ? updates.addons : target.addons;
           const greetingCard =
             updates.greetingCard !== undefined
@@ -193,11 +219,11 @@ export const useCartStore = create(
           const nextConfigKey = buildConfigKey({
             productId: target.productId,
             wrapping,
+            flowerColor,
             greetingCard,
             addons,
           });
 
-          // Merge cleanly if edited config now matches another distinct cart item
           const duplicateIndex = state.items.findIndex(
             (item) => item.cartItemId !== cartItemId && item.configKey === nextConfigKey
           );
@@ -224,6 +250,7 @@ export const useCartStore = create(
                     ...item,
                     configKey: nextConfigKey,
                     wrapping,
+                    flowerColor,
                     addons,
                     greetingCard,
                     quantity,
@@ -239,7 +266,7 @@ export const useCartStore = create(
     }),
     {
       name: 'rey-florist-cart-v1',
-      version: 1,
+      version: 2,
       partialize: (state) => ({ items: state.items }),
       merge: (persistedState, currentState) => {
         const rawItems = Array.isArray(persistedState?.items) ? persistedState.items : [];

@@ -35,7 +35,7 @@ All catalog entries, sample wrapping options, and sample add-on prices are centr
 
 - `src/data/products.js`
 - `src/data/categories.js`
-- `src/utils/whatsapp.js` (Admin WhatsApp: `6281910001701`)
+- `src/config/whatsappConfig.js` & `src/utils/whatsapp.js` (Admin WhatsApp: `6289502278388`)
 - `public/images/` (`logo/`, `hero/`, `products/`, `gallery/`, `wrapping/`)
 
 Replace illustrative photos and sample estimates once official Rey Florist product photography, pricing, operating hours, delivery coverage, verified customer testimonials, and official Instagram handle are confirmed by the business owner.

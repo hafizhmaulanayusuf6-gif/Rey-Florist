@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { LayoutGroup, motion } from 'framer-motion';
 import { ChevronRight, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { CATEGORIES } from '../data/categories';
 import { PRODUCTS } from '../data/products';
@@ -131,37 +131,39 @@ export default function Shop({ onSelectProduct }) {
 
         {/* FLO-inspired horizontal category navigation with shared layoutId underline */}
         <div className="border-b border-[#E5E6DF]">
-          <div
-            role="group"
-            aria-label="Filter kategori bunga"
-            className="no-scrollbar -mb-px flex items-center gap-6 overflow-x-auto sm:gap-8"
-          >
-            {CATEGORIES.map((category) => {
-              const isSelected = validCategory === category.slug;
-              return (
-                <button
-                  key={category.id}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => setSelectedCategory(category.slug)}
-                  className={`relative min-h-[48px] shrink-0 py-3 text-sm whitespace-nowrap transition-colors ${
-                    isSelected
-                      ? 'font-semibold text-[#1E241E]'
-                      : 'font-medium text-[#5C6458] hover:text-[#1E241E]'
-                  }`}
-                >
-                  <span>{category.name}</span>
-                  {isSelected && (
-                    <motion.span
-                      layoutId="shopCategoryUnderline"
-                      transition={{ duration: 0.3, ease: BOTANICAL_EASE }}
-                      className="absolute inset-x-0 bottom-0 h-[2px] bg-[#3A4D39]"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+          <LayoutGroup id="shop-categories">
+            <div
+              role="group"
+              aria-label="Filter kategori bunga"
+              className="no-scrollbar -mb-px flex items-center gap-6 overflow-x-auto sm:gap-8"
+            >
+              {CATEGORIES.map((category) => {
+                const isSelected = validCategory === category.slug;
+                return (
+                  <button
+                    key={category.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => setSelectedCategory(category.slug)}
+                    className={`relative min-h-[48px] shrink-0 py-3 text-sm whitespace-nowrap transition-colors ${
+                      isSelected
+                        ? 'font-semibold text-[#1E241E]'
+                        : 'font-medium text-[#5C6458] hover:text-[#1E241E]'
+                    }`}
+                  >
+                    <span>{category.name}</span>
+                    {isSelected && (
+                      <motion.span
+                        layoutId="shopCategoryUnderline"
+                        transition={{ duration: 0.3, ease: BOTANICAL_EASE }}
+                        className="absolute inset-x-0 bottom-0 h-[2px] bg-[#3A4D39]"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </LayoutGroup>
         </div>
 
         {/* Clean search, price range, and sort toolbar */}
