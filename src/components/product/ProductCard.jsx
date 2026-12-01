@@ -1,52 +1,32 @@
-import { useState } from 'react';
-import { Loader2, MessageCircle, SlidersHorizontal } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { MessageCircle, SlidersHorizontal } from 'lucide-react';
 import { WRAPPING_OPTIONS } from '../../data/products';
 import { formatRupiah } from '../../utils/currency';
-import { triggerProductWhatsAppOrder } from '../../utils/whatsapp';
+import { openProductWhatsAppOrder } from '../../utils/whatsapp';
 
 const FALLBACK_IMAGE = '/images/hero/hero-bouquet.jpg';
 
 export default function ProductCard({ product, onSelect }) {
-  const [isPreparing, setIsPreparing] = useState(false);
-
   const handleOpen = () => {
     if (typeof onSelect === 'function') {
       onSelect(product);
     }
   };
 
-  const handleDirectWhatsAppOrder = async () => {
-    if (isPreparing) return;
-    setIsPreparing(true);
-    try {
-      const defaultWrap =
-        WRAPPING_OPTIONS.find((w) => w.id === product?.customizationOptions?.defaultWrappingId) ||
-        WRAPPING_OPTIONS[0];
+  const handleDirectWhatsAppOrder = () => {
+    const defaultWrap =
+      WRAPPING_OPTIONS.find((w) => w.id === product?.customizationOptions?.defaultWrappingId) ||
+      WRAPPING_OPTIONS[0];
 
-      const result = await triggerProductWhatsAppOrder({
-        product,
-        wrappingName: `${defaultWrap.name} (standar produk)`,
-        flowerColor: 'Sesuai foto produk',
-        greetingCard: '',
-        addons: [],
-        quantity: 1,
-        unitPrice: product.price,
-        totalPrice: product.price,
-      });
-
-      if (result.status === 'cancelled') {
-        toast(result.message);
-      } else if (result.status === 'error') {
-        toast.error(result.message);
-      } else {
-        toast(result.message);
-      }
-    } catch {
-      toast.error('Gagal menyiapkan pesanan WhatsApp. Silakan coba kembali.');
-    } finally {
-      setIsPreparing(false);
-    }
+    openProductWhatsAppOrder({
+      product,
+      wrappingName: defaultWrap.name,
+      flowerColor: 'Sesuai foto produk',
+      greetingCard: '',
+      addons: [{ name: 'Kartu Ucapan Cetak', price: 0, priceNote: 'Gratis' }],
+      quantity: 1,
+      unitPrice: product.price,
+      totalPrice: product.price,
+    });
   };
 
   return (
@@ -107,21 +87,11 @@ export default function ProductCard({ product, onSelect }) {
         <div className="mt-auto space-y-1.5 pt-3.5">
           <button
             type="button"
-            disabled={isPreparing}
             onClick={handleDirectWhatsAppOrder}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[6px] bg-[#3A4D39] px-3 text-[12px] font-semibold text-[#FAF8F5] transition-colors hover:bg-[#263425] disabled:opacity-60 sm:text-[13px]"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[6px] bg-[#3A4D39] px-3 text-[12px] font-semibold text-[#FAF8F5] transition-colors hover:bg-[#263425] active:scale-[0.985] sm:text-[13px]"
           >
-            {isPreparing ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                <span>Menyiapkan Pesanan...</span>
-              </>
-            ) : (
-              <>
-                <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Pesan via WhatsApp</span>
-              </>
-            )}
+            <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Pesan via WhatsApp</span>
           </button>
 
           <button

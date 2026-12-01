@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Loader2, MessageCircle, Minus, Plus, X } from 'lucide-react';
+import { Check, MessageCircle, Minus, Plus, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ADDON_OPTIONS, FLOWER_COLOR_OPTIONS, WRAPPING_OPTIONS } from '../../data/products';
 import { calculateUnitPrice, sanitizeQuantity, useCartStore } from '../../store/cartStore';
 import { formatRupiah } from '../../utils/currency';
-import { triggerProductWhatsAppOrder } from '../../utils/whatsapp';
+import { openProductWhatsAppOrder } from '../../utils/whatsapp';
 import Modal from '../ui/Modal';
 import Button from '../shared/Button';
 import ProductGallery from './ProductGallery';
@@ -95,7 +95,6 @@ export default function ProductCustomizer({
   const [greetingCard, setGreetingCard] = useState('');
   const [selectedAddonIds, setSelectedAddonIds] = useState(['greeting-card-print']);
   const [quantity, setQuantity] = useState(1);
-  const [isPreparingWhatsApp, setIsPreparingWhatsApp] = useState(false);
 
   useEffect(() => {
     if (!isOpen || !product) return;
@@ -119,7 +118,6 @@ export default function ProductCustomizer({
       setSelectedAddonIds(['greeting-card-print']);
       setQuantity(1);
     }
-    setIsPreparingWhatsApp(false);
   }, [isOpen, product, editingCartItem, defaultWrapping]);
 
   const selectedAddons = useMemo(
@@ -179,34 +177,18 @@ export default function ProductCustomizer({
     }
   };
 
-  const handleDirectWhatsApp = async () => {
-    if (isPreparingWhatsApp) return;
-    setIsPreparingWhatsApp(true);
-    try {
-      const safeQty = sanitizeQuantity(quantity);
-      const result = await triggerProductWhatsAppOrder({
-        product,
-        wrappingName: selectedWrapping.name,
-        flowerColor: selectedFlowerColor,
-        greetingCard,
-        addons: selectedAddons,
-        quantity: safeQty,
-        unitPrice,
-        totalPrice: unitPrice * safeQty,
-      });
-
-      if (result.status === 'cancelled') {
-        toast(result.message);
-      } else if (result.status === 'error') {
-        toast.error(result.message);
-      } else {
-        toast(result.message);
-      }
-    } catch {
-      toast.error('Gagal menyiapkan pesanan WhatsApp. Silakan coba kembali.');
-    } finally {
-      setIsPreparingWhatsApp(false);
-    }
+  const handleDirectWhatsApp = () => {
+    const safeQty = sanitizeQuantity(quantity);
+    openProductWhatsAppOrder({
+      product,
+      wrappingName: selectedWrapping.name,
+      flowerColor: selectedFlowerColor,
+      greetingCard,
+      addons: selectedAddons,
+      quantity: safeQty,
+      unitPrice,
+      totalPrice: unitPrice * safeQty,
+    });
   };
 
   return (
@@ -551,21 +533,11 @@ export default function ProductCustomizer({
                 type="button"
                 variant="primary"
                 size="md"
-                disabled={isPreparingWhatsApp}
                 onClick={handleDirectWhatsApp}
                 className="w-full sm:w-auto"
               >
-                {isPreparingWhatsApp ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    <span>Menyiapkan Pesanan...</span>
-                  </>
-                ) : (
-                  <>
-                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                    <span>Pesan via WhatsApp</span>
-                  </>
-                )}
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                <span>Pesan via WhatsApp</span>
               </Button>
             </div>
           </div>

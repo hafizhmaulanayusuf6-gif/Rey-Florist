@@ -84,7 +84,7 @@ function sanitizeStoredItem(raw) {
     configKey,
     productId: String(raw.productId),
     name: String(raw.name),
-    image: String(raw.image || '/images/products/sage-serenade.jpg'),
+    image: typeof raw.image === 'string' ? raw.image.trim() : '',
     basePrice,
     wrapping,
     flowerColor,

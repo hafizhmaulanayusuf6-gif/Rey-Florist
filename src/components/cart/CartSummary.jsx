@@ -1,30 +1,12 @@
-import { useState } from 'react';
-import { Loader2, MessageCircle } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { MessageCircle } from 'lucide-react';
 import { formatRupiah } from '../../utils/currency';
-import { triggerCartWhatsAppOrder } from '../../utils/whatsapp';
+import { openCartWhatsAppOrder } from '../../utils/whatsapp';
 import Button from '../shared/Button';
 
 export default function CartSummary({ items, totalQuantity, subtotal, onContinueShopping }) {
-  const [isPreparing, setIsPreparing] = useState(false);
-
-  const handleCheckout = async () => {
-    if (isPreparing || !items || items.length === 0) return;
-    setIsPreparing(true);
-    try {
-      const result = await triggerCartWhatsAppOrder(items, subtotal);
-      if (result.status === 'cancelled') {
-        toast(result.message);
-      } else if (result.status === 'error') {
-        toast.error(result.message);
-      } else {
-        toast(result.message);
-      }
-    } catch {
-      toast.error('Gagal menyiapkan pesanan WhatsApp. Silakan coba kembali.');
-    } finally {
-      setIsPreparing(false);
-    }
+  const handleCheckout = () => {
+    if (!items || items.length === 0) return;
+    openCartWhatsAppOrder(items, subtotal);
   };
 
   return (
@@ -47,21 +29,11 @@ export default function CartSummary({ items, totalQuantity, subtotal, onContinue
           type="button"
           variant="primary"
           size="lg"
-          disabled={isPreparing}
           onClick={handleCheckout}
           className="w-full"
         >
-          {isPreparing ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              <span>Menyiapkan Pesanan...</span>
-            </>
-          ) : (
-            <>
-              <MessageCircle className="h-4 w-4" aria-hidden="true" />
-              <span>Lanjut Pesan via WhatsApp</span>
-            </>
-          )}
+          <MessageCircle className="h-4 w-4" aria-hidden="true" />
+          <span>Pesan via WhatsApp</span>
         </Button>
 
         <Button
@@ -76,7 +48,7 @@ export default function CartSummary({ items, totalQuantity, subtotal, onContinue
       </div>
 
       <p className="mt-2.5 text-center text-[11px] text-[#5C6458]">
-        Foto produk dan ringkasan pesanan disiapkan otomatis. Review lalu tekan Kirim di WhatsApp.
+        WhatsApp akan terbuka langsung ke chat admin Rey Florist. Periksa detail lalu tekan Kirim.
       </p>
     </div>
   );
